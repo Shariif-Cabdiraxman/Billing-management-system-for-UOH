@@ -6,7 +6,20 @@ const app = document.querySelector("#app");
 const modal = document.querySelector("#modal");
 const session = { user: null };
 const db = { student: null, students: [], invoices: [], payments: [], terms: [] };
-let route = location.hash.slice(1) || "/dashboard", query = "", toastTimer, viewedStudentId = null;
+let route = location.hash.slice(1) || "/dashboard", query = "", toastTimer, viewedStudentId = null, sidebarCollapsed = localStorage.getItem("student-billing:sidebar-collapsed") === "true";
+const ICONS = {
+  panel: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>`,
+  home: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`,
+  users: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  ledger: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>`,
+  settings: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  clock: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  wallet: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,
+  check: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
+  search: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+  sun: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+  moon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`
+};
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const money = cents => new Intl.NumberFormat(CONFIG.locale, { style: "currency", currency: CONFIG.currency }).format((cents || 0) / 100);
 const day = value => value ? String(value).slice(0, 10) : "";
@@ -80,40 +93,82 @@ function badge(value) {
   const label = ({ paid: "Paid", due: "Due", overdue: "Overdue", partial: "Partially paid", reversed: "Reversed", void: "Void" })[value] || value;
   return `<span class="badge ${value}">${esc(label)}</span>`;
 }
-function stat(label, value, note, icon) { return `<article class="card stat"><div class="statlabel">${label}<span style="float:right">${icon}</span></div><div class="statvalue">${value}</div><div class="statnote">${note}</div></article>`; }
+function stat(label, value, note, icon) {
+  return `<article class="card stat"><div class="stathead"><span class="statlabel">${label}</span><span class="staticon">${icon}</span></div><div class="statvalue">${value}</div><div class="statnote">${note}</div></article>`;
+}
 function title(heading, description, action = "") { return `<div class="pagehead"><div><h1>${heading}</h1><p>${description}</p></div>${action}</div>`; }
 function navItems() {
-  return isStaff() ? [["/dashboard", "⌂", "Overview"], ["/admin/students", "♙", "Students"], ["/admin/ledger", "▤", "Billing ledger"], ["/settings", "⚙", "Settings"]] : [["/dashboard", "⌂", "My account"], ["/student/history", "◷", "Payment history"]];
+  return isStaff()
+    ? [["/dashboard", ICONS.home, "Overview"], ["/admin/students", ICONS.users, "Students"], ["/admin/ledger", ICONS.ledger, "Billing ledger"], ["/settings", ICONS.settings, "Settings"]]
+    : [["/dashboard", ICONS.home, "My account"], ["/student/history", ICONS.clock, "Payment history"]];
 }
 function sidebar() {
   const name = isStaff() ? session.user.email : fullName(db.student) || session.user.email;
-  return `<aside class="sidebar" id="sidebar"><div class="brand"><span class="brandmark" aria-hidden="true">UoH</span><span>${esc(CONFIG.name)}</span></div><div class="navlabel">Workspace</div><nav class="nav">${navItems().map(([path, icon, label]) => `<a href="#${path}" class="${route.split("?")[0] === path ? "active" : ""}"><span class="navicon">${icon}</span>${label}</a>`).join("")}</nav><div class="sidebottom"><div class="prototype">Live · connected to billing API</div><div class="profile"><span class="avatar">${initials(name)}</span><span><b>${esc(name)}</b><br><small>${css(session.user.role)}</small></span></div></div></aside>`;
+  return `<aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <div class="brand">
+      <span class="brandmark" aria-hidden="true">UoH</span>
+      <div class="brand-text">
+        <span class="brand-title">${esc(CONFIG.name)}</span>
+        <span class="brand-sub">Student Billing</span>
+      </div>
+    </div>
+    <div class="navlabel">Workspace</div>
+    <nav class="nav">${navItems().map(([path, icon, label]) => `<a href="#${path}" title="${esc(label)}" class="${route.split("?")[0] === path ? "active" : ""}"><span class="navicon">${icon}</span><span class="navtext">${label}</span></a>`).join("")}</nav>
+    <div class="sidebottom">
+      <div class="user-mode-card" title="${esc(name)} · ${css(session.user.role)}">
+        <div class="user-mode-top">
+          <span class="avatar">${initials(name)}</span>
+          <div class="user-mode-meta">
+            <span class="user-mode-name">${esc(name)}</span>
+          </div>
+        </div>
+        <div class="user-mode-bottom">
+          <span class="role-pill">${css(session.user.role)}</span>
+          <span class="live-label" style="display:inline-flex;align-items:center;gap:5px"><span class="status-dot" aria-hidden="true"></span>Live</span>
+        </div>
+      </div>
+    </div>
+  </aside>`;
+}
+function themeButton() {
+  const isDark = document.documentElement.dataset.theme === "dark";
+  return `<button class="theme-switch" data-action="theme" aria-label="Switch to ${isDark ? "light" : "dark"} mode" title="Toggle theme">${isDark ? ICONS.sun : ICONS.moon}<span>${isDark ? "Light" : "Dark"}</span></button>`;
 }
 function topbar() {
   const label = navItems().find(item => item[0] === route.split("?")[0])?.[2] || "Overview";
-  return `<header class="topbar"><div class="actions"><button class="iconbtn menu-btn" data-action="menu" aria-label="Open navigation">☰</button><span class="muted">${esc(CONFIG.name)} <span aria-hidden="true">/</span> ${esc(label)}</span></div><div class="topright"><span class="muted">${esc(session.user.email)}</span><button class="btn small" data-action="logout">Sign out</button><button class="iconbtn" data-action="theme" aria-label="Toggle theme" title="Toggle theme">◐</button></div></header>`;
+  return `<header class="topbar"><div class="topbar-left"><button class="iconbtn" data-action="sidebar-toggle" aria-expanded="${!sidebarCollapsed}" aria-label="${sidebarCollapsed ? "Expand" : "Shrink"} sidebar" title="${sidebarCollapsed ? "Expand" : "Shrink"} sidebar">${ICONS.panel}</button><span class="breadcrumb">${esc(CONFIG.name)} <span aria-hidden="true">/</span> <strong>${esc(label)}</strong></span></div><div class="topright"><span class="muted" style="font-size:12.5px">${esc(session.user.email)}</span>${themeButton()}<button class="btn small" data-action="logout">Sign out</button></div></header>`;
 }
-function shell(content) { app.innerHTML = `<div class="shell">${sidebar()}<div class="main">${topbar()}<main class="content">${content}</main></div></div>`; }
+function shell(content) {
+  app.innerHTML = `<div class="shell${sidebarCollapsed ? " collapsed" : ""}">${sidebar()}<div class="main">${topbar()}<main class="content" id="main-content">${content}</main></div></div>`;
+}
+function skeletonView() {
+  return `<div style="display:grid;gap:20px" aria-busy="true" aria-label="Loading billing data">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px"><div class="skeleton skeleton-title"></div><div class="skeleton" style="width:180px;height:36px;border-radius:9999px"></div></div>
+    <div class="stats">${Array.from({ length: 4 }, () => `<div class="skeleton-stat"><div class="skeleton skeleton-line" style="width:48%"></div><div class="skeleton" style="height:28px;width:65%"></div><div class="skeleton skeleton-line" style="width:55%"></div></div>`).join("")}</div>
+    <div class="grid2"><div class="skeleton-panel">${Array.from({ length: 3 }, () => `<div class="skeleton" style="height:48px"></div>`).join("")}</div><div class="skeleton-panel">${Array.from({ length: 3 }, () => `<div class="skeleton" style="height:48px"></div>`).join("")}</div></div>
+    <div class="skeleton-panel">${Array.from({ length: 4 }, () => `<div class="skeleton skeleton-line"></div>`).join("")}</div>
+  </div>`;
+}
 function loginView(message = "") {
-  app.innerHTML = `<main class="auth-page"><section class="auth-card"><div class="brand auth-brand"><span class="brandmark">UoH</span><span>${esc(CONFIG.name)}</span></div><p class="eyebrow">STUDENT BILLING PORTAL</p><h1>Sign in to your account</h1><p class="muted">Your account, invoices, and payment history in one place.</p>${message ? `<p class="notice" role="alert">${esc(message)}</p>` : ""}<form id="login-form"><div class="field"><label for="login-email">University email</label><input class="input" name="email" id="login-email" type="email" autocomplete="username" required></div><div class="field"><label for="login-password">Password</label><input class="input" name="password" id="login-password" type="password" autocomplete="current-password" required></div><button class="btn primary" style="width:100%;margin-top:8px" type="submit">Sign in</button></form><details class="demo-access"><summary>Local demo accounts</summary><div class="demo-buttons">${[["Finance admin", "finance.admin@uoh.demo", "UohDemoAdmin2026!"], ["Registrar", "registrar@uoh.demo", "UohDemoRegistrar2026!"], ["Amira Hassan · student", "amira.student@uoh.demo", "UohDemoAmira2026!"], ["Yusuf Ali · student", "yusuf.student@uoh.demo", "UohDemoYusuf2026!"]].map(([label, email, password]) => `<button type="button" class="btn small" data-action="fill-login" data-email="${email}" data-password="${password}">${label}</button>`).join("")}</div></details><small class="muted">Demo accounts are for local preview only.</small></section></main>`;
+  app.innerHTML = `<main class="auth-page"><section class="auth-card"><div class="brand auth-brand"><span class="brandmark" aria-hidden="true">UoH</span><div class="brand-text"><span class="brand-title">${esc(CONFIG.name)}</span><span class="brand-sub">Student Billing</span></div></div><p class="eyebrow">STUDENT BILLING PORTAL</p><h1>Sign in to your account</h1><p class="muted">Your account, invoices, and payment history in one place.</p>${message ? `<p class="notice" role="alert">${esc(message)}</p>` : ""}<form id="login-form"><div class="field"><label for="login-email">University email</label><input class="input" name="email" id="login-email" type="email" autocomplete="username" required></div><div class="field"><label for="login-password">Password</label><input class="input" name="password" id="login-password" type="password" autocomplete="current-password" required></div><button class="btn primary" style="width:100%;margin-top:8px" type="submit">Sign in</button></form><details class="demo-access"><summary>Local demo accounts</summary><div class="demo-buttons">${[["Finance admin", "finance.admin@uoh.demo", "UohDemoAdmin2026!"], ["Registrar", "registrar@uoh.demo", "UohDemoRegistrar2026!"], ["Amira Hassan · student", "amira.student@uoh.demo", "UohDemoAmira2026!"], ["Yusuf Ali · student", "yusuf.student@uoh.demo", "UohDemoYusuf2026!"]].map(([label, email, password]) => `<button type="button" class="btn small" data-action="fill-login" data-email="${email}" data-password="${password}">${label}</button>`).join("")}</div></details><small class="muted">Demo accounts are for local preview only.</small></section></main>`;
 }
 function passwordChangeView() {
-  app.innerHTML = `<main class="auth-page"><section class="auth-card"><div class="brand auth-brand"><span class="brandmark">UoH</span><span>${esc(CONFIG.name)}</span></div><h1>Choose a new password</h1><p class="muted">Your administrator gave you a temporary password. Set a new password with at least 14 characters to continue.</p><form id="password-form"><div class="field"><label for="current-password">Temporary password</label><input class="input" id="current-password" name="currentPassword" type="password" autocomplete="current-password" required></div><div class="field"><label for="new-password">New password</label><input class="input" id="new-password" name="newPassword" type="password" minlength="14" autocomplete="new-password" required></div><button class="btn primary" type="submit">Update password</button></form><button class="btn" data-action="logout">Sign out</button></section></main>`;
+  app.innerHTML = `<main class="auth-page"><section class="auth-card"><div class="brand auth-brand"><span class="brandmark" aria-hidden="true">UoH</span><div class="brand-text"><span class="brand-title">${esc(CONFIG.name)}</span><span class="brand-sub">Student Billing</span></div></div><h1>Choose a new password</h1><p class="muted">Your administrator gave you a temporary password. Set a new password with at least 14 characters to continue.</p><form id="password-form"><div class="field"><label for="current-password">Temporary password</label><input class="input" id="current-password" name="currentPassword" type="password" autocomplete="current-password" required></div><div class="field"><label for="new-password">New password</label><input class="input" id="new-password" name="newPassword" type="password" minlength="14" autocomplete="new-password" required></div><button class="btn primary" type="submit">Update password</button></form><button class="btn" data-action="logout">Sign out</button></section></main>`;
 }
 function studentDashboard(studentId = session.user.studentId) {
   const s = studentFor(studentId) || (studentId === session.user.studentId ? db.student : null), b = balance(s?.id), recent = entries(s?.id);
   const displayName = fullName(s) || session.user.email, next = db.invoices.filter(i => i.status === "ISSUED" && i.studentId === s?.id && (i.paidCents || 0) < i.totalCents).sort((a, b) => day(a.dueAt).localeCompare(day(b.dueAt)))[0];
   const accountId = s?.studentNumber || "Student portal";
-  return `${title(`Good day, ${esc(displayName.split(" ")[0])}`, `${esc(s?.programme || "Student")} · Student ID ${esc(accountId)}`, isStaff() ? `<button class="btn" data-action="back-students">← Back to students</button>` : "")}<section class="card studenthero"><div><small class="muted">Current balance due</small><div class="balancebig">${money(b.balance)}</div><div class="hero-meta"><span>Total charges<strong>${money(b.total)}</strong></span><span>Paid so far<strong>${money(b.paid)}</strong></span>${b.overdue ? `<span style="color:var(--danger)">Overdue<strong>${money(b.overdue)}</strong></span>` : ""}</div></div>${badge(b.balance ? b.overdue ? "overdue" : "due" : "paid")}</section><div class="stats">${stat("Total billed", money(b.total), "Issued invoices", "▤")}${stat("Payments made", money(b.paid), "Posted payments", "✓")}${stat("Balance due", money(b.balance), b.overdue ? `${money(b.overdue)} overdue` : "Remaining balance", "◷")}${stat("Next due date", next ? date(next.dueAt) : "None", next?.term?.name || "Upcoming invoice", "⌁")}</div><section class="card panel"><div class="panelhead"><div><h2>Recent activity</h2><small>Invoices and payments on this account</small></div>${isStaff() ? "" : `<a class="btn small" href="#/student/history">View history</a>`}</div>${entryTable(recent.slice(0, 8))}</section>`;
+  return `${title(`Good day, ${esc(displayName.split(" ")[0])}`, `${esc(s?.programme || "Student")} · Student ID ${esc(accountId)}`, isStaff() ? `<button class="btn" data-action="back-students">← Back to students</button>` : "")}<section class="card studenthero"><div><small class="muted">Current balance due</small><div class="balancebig">${money(b.balance)}</div><div class="hero-meta"><span>Total charges<strong>${money(b.total)}</strong></span><span>Paid so far<strong>${money(b.paid)}</strong></span>${b.overdue ? `<span style="color:var(--danger)">Overdue<strong>${money(b.overdue)}</strong></span>` : ""}</div></div>${badge(b.balance ? b.overdue ? "overdue" : "due" : "paid")}</section><div class="stats">${stat("Total billed", money(b.total), "Issued invoices", ICONS.ledger)}${stat("Payments made", money(b.paid), "Posted payments", ICONS.check)}${stat("Balance due", money(b.balance), b.overdue ? `${money(b.overdue)} overdue` : "Remaining balance", ICONS.wallet)}${stat("Next due date", next ? date(next.dueAt) : "None", next?.term?.name || "Upcoming invoice", ICONS.clock)}</div><section class="card panel"><div class="panelhead"><div><h2>Recent activity</h2><small>Invoices and payments on this account</small></div>${isStaff() ? "" : `<a class="btn small" href="#/student/history">View history</a>`}</div>${entryTable(recent.slice(0, 8))}</section>`;
 }
 function adminDashboard() {
   const allEntries = entries(), students = db.students, invoices = db.invoices.filter(i => i.status === "ISSUED"), charges = invoices.reduce((sum, i) => sum + i.totalCents, 0), payments = db.payments.filter(p => p.status === "POSTED").reduce((sum, p) => sum + p.amountCents, 0), outstanding = students.reduce((sum, s) => sum + balance(s.id).balance, 0), overdue = students.reduce((sum, s) => sum + balance(s.id).overdue, 0);
-  const max = Math.max(1, ...students.map(s => balance(s.id).total));
-  return `${title("Billing overview", "Live balances, invoices, and collections.", `<button class="btn primary" data-action="new-entry">＋ Create invoice or record payment</button>`)}<div class="stats">${stat("Students", students.length, "Active student records", "♙")}${stat("Total billed", money(charges), "Issued invoices", "▤")}${stat("Payments received", money(payments), "Posted payments", "↙")}${stat("Outstanding", money(outstanding), `${money(overdue)} overdue`, "◷")}</div><div class="grid2"><section class="card panel"><div class="panelhead"><div><h2>Outstanding by student</h2><small>Balances from issued invoices and allocated payments</small></div><a class="btn small" href="#/admin/students">All students</a></div><div class="barlist">${students.map(s => `<div class="barrow"><span>${esc(fullName(s).split(" ")[0])}</span><div class="bartrack"><div class="barfill" style="width:${Math.max(0, Math.min(100, balance(s.id).total / max * 100))}%"></div></div><b style="text-align:right">${money(balance(s.id).balance)}</b></div>`).join("") || `<div class="empty">No students yet.</div>`}</div></section><section class="card panel"><div class="panelhead"><div><h2>Needs attention</h2><small>Overdue balances</small></div></div><div class="activity">${students.filter(s => balance(s.id).overdue).map(s => `<div class="activityrow"><span class="dot"></span><div><b>${esc(fullName(s))}</b><div class="muted">${esc(s.studentNumber)} · ${money(balance(s.id).overdue)} overdue</div></div></div>`).join("") || `<div class="empty" style="padding:20px">No overdue balances.</div>`}</div></section></div><section class="card panel"><div class="panelhead"><div><h2>Recent billing activity</h2><small>Latest entries from the database</small></div><a class="btn small" href="#/admin/ledger">Open ledger</a></div>${entryTable(allEntries.slice(0, 10), true)}</section>`;
+  const ranked = [...students].sort((a, b) => balance(b.id).balance - balance(a.id).balance);
+  return `${title("Billing overview", "Live balances, invoices, and collections.", `<button class="btn primary" data-action="new-entry">＋ Create invoice or record payment</button>`)}<div class="stats">${stat("Students", students.length, "Active student records", ICONS.users)}${stat("Total billed", money(charges), "Issued invoices", ICONS.ledger)}${stat("Payments received", money(payments), "Posted payments", ICONS.check)}${stat("Outstanding", money(outstanding), `${money(overdue)} overdue`, ICONS.wallet)}</div><div class="grid2"><section class="card panel"><div class="panelhead"><div><h2>Student account balances</h2><small>Current due &amp; paid status by student</small></div><a class="btn small" href="#/admin/students">All students</a></div><div class="summary-list">${ranked.map(s => { const b = balance(s.id); return `<div class="summary-row"><div class="person"><span class="avatar">${initials(fullName(s))}</span><div><b>${esc(fullName(s))}</b><div class="muted" style="font-size:12px">${esc(s.studentNumber)} · ${esc(s.programme || "Student")}</div></div></div><div class="summary-amounts"><strong>${money(b.balance)}</strong>${badge(b.balance ? b.overdue ? "overdue" : "due" : "paid")}</div></div>`; }).join("") || `<div class="empty">No students yet.</div>`}</div></section><section class="card panel"><div class="panelhead"><div><h2>Needs attention</h2><small>Overdue balances</small></div></div><div class="activity">${students.filter(s => balance(s.id).overdue).map(s => `<div class="activityrow"><span class="dot"></span><div><b>${esc(fullName(s))}</b><div class="muted">${esc(s.studentNumber)} · ${money(balance(s.id).overdue)} overdue</div></div></div>`).join("") || `<div class="empty">No overdue balances.</div>`}</div></section></div><section class="card panel"><div class="panelhead"><div><h2>Recent billing activity</h2><small>Latest entries from the database</small></div><a class="btn small" href="#/admin/ledger">Open ledger</a></div>${entryTable(allEntries.slice(0, 10), true)}</section>`;
 }
 function entryTable(rows, staff = false) {
   if (!rows.length) return `<div class="empty">No billing records yet.</div>`;
-  return `<div class="tablewrap"><table><thead><tr>${staff ? "<th>Student</th>" : ""}<th>Description</th><th>${staff ? "Due / received" : "Due / paid"}</th><th>Type / status</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows.map(entry => {
+  return `<div class="tablewrap"><table><thead><tr>${staff ? `<th scope="col">Student</th>` : ""}<th scope="col">Description</th><th scope="col">${staff ? "Due / received" : "Due / paid"}</th><th scope="col">Type / status</th><th scope="col" style="text-align:right">Amount</th></tr></thead><tbody>${rows.map(entry => {
     const student = studentFor(entry.studentId), state = status(entry);
     return `<tr>${staff ? `<td><div class="person"><span class="avatar">${initials(fullName(student))}</span><span><b>${esc(fullName(student) || "Student")}</b><br><small>${esc(student?.studentNumber)}</small></span></div></td>` : ""}<td><b>${esc(entry.description)}</b><br><small>${esc(entry.type === "payment" ? `${entry.method}${entry.reference ? ` · ${entry.reference}` : ""}` : `${entry.reference}${entry.term ? ` · ${entry.term}` : "Invoice"}`)}</small></td><td>${date(entry.date)}</td><td>${entry.type === "payment" ? badge(entry.paymentStatus === "REVERSED" ? "reversed" : "paid") : badge(state)}</td><td style="text-align:right;color:${entry.type === "payment" ? "var(--success)" : "inherit"}">${entry.type === "payment" ? "−" : ""}${money(entry.amountCents)}</td></tr>`;
   }).join("")}</tbody></table></div>`;
@@ -121,16 +176,16 @@ function entryTable(rows, staff = false) {
 function historyView() { return `${title("Payment history", "Your invoices and recorded payments.")}<section class="card panel"><div class="panelhead"><div><h2>${esc(fullName(db.student))} · ${esc(db.student?.studentNumber)}</h2><small>Records loaded from the billing database</small></div></div>${entryTable(entries(session.user.studentId))}</section>`; }
 function studentRows(rows) {
   if (!rows.length) return `<div class="empty">No students found.</div>`;
-  return `<div class="tablewrap"><table><thead><tr><th>Student</th><th>Student ID</th><th>Programme</th><th>Balance due</th><th>Portal</th><th></th></tr></thead><tbody>${rows.map(s => { const b = balance(s.id); return `<tr><td><div class="person"><span class="avatar">${initials(fullName(s))}</span><b>${esc(fullName(s))}</b></div></td><td>${esc(s.studentNumber)}</td><td>${esc(s.programme || s.cohort || "—")}</td><td><b>${money(b.balance)}</b><br>${badge(b.balance ? b.overdue ? "overdue" : "due" : "paid")}</td><td>${s.userId ? `<span class="badge paid">Login active</span>` : `<span class="badge due">No login</span>`}</td><td class="actions"><button class="btn small" data-action="view-student" data-id="${esc(s.id)}">View account</button>${canAdmin() && !s.userId ? `<button class="btn small" data-action="new-account" data-id="${esc(s.id)}">Create login</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
+  return `<div class="tablewrap"><table><thead><tr><th scope="col">Student</th><th scope="col">Student ID</th><th scope="col">Programme</th><th scope="col">Balance due</th><th scope="col">Portal</th><th scope="col"></th></tr></thead><tbody>${rows.map(s => { const b = balance(s.id); return `<tr><td><div class="person"><span class="avatar">${initials(fullName(s))}</span><b>${esc(fullName(s))}</b></div></td><td>${esc(s.studentNumber)}</td><td>${esc(s.programme || s.cohort || "—")}</td><td><b>${money(b.balance)}</b><br>${badge(b.balance ? b.overdue ? "overdue" : "due" : "paid")}</td><td>${s.userId ? `<span class="badge paid">Login active</span>` : `<span class="badge due">No login</span>`}</td><td class="actions"><button class="btn small" data-action="view-student" data-id="${esc(s.id)}">View account</button>${canAdmin() && !s.userId ? `<button class="btn small" data-action="new-account" data-id="${esc(s.id)}">Create login</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
 }
 function studentsView() {
   const rows = db.students.filter(s => `${fullName(s)} ${s.studentNumber} ${s.programme || ""} ${s.cohort || ""}`.toLowerCase().includes(query.toLowerCase()));
-  return `${title("Students", "Manage student records and view balances.", `<button class="btn primary" data-action="new-student">＋ Add student</button>`)}<section class="card panel"><div class="filterbar"><input class="input" id="search-students" placeholder="Search name, ID, or programme…" value="${esc(query)}" aria-label="Search students"><span class="muted" style="align-self:center">${rows.length} students</span></div><div id="student-table">${studentRows(rows)}</div></section>`;
+  return `${title("Students", "Manage student records and view balances.", `<button class="btn primary" data-action="new-student">＋ Add student</button>`)}<section class="card panel"><div class="filterbar"><div class="searchwrap">${ICONS.search}<input class="input" id="search-students" placeholder="Search name, ID, or programme…" value="${esc(query)}" aria-label="Search students"></div><span class="muted">${rows.length} students</span></div><div id="student-table">${studentRows(rows)}</div></section>`;
 }
 function ledgerView() {
   let rows = entries();
   if (query) rows = rows.filter(e => `${fullName(studentFor(e.studentId))} ${studentFor(e.studentId)?.studentNumber} ${e.description} ${e.reference}`.toLowerCase().includes(query.toLowerCase()));
-  return `${title("Billing ledger", "Database-backed invoices and payment receipts.", `<button class="btn primary" data-action="new-entry">＋ Create invoice or record payment</button>`)}<section class="card panel"><div class="filterbar"><input class="input" id="search-ledger" placeholder="Search student, receipt, invoice…" value="${esc(query)}" aria-label="Search billing ledger"></div>${entryTable(rows, true)}</section>`;
+  return `${title("Billing ledger", "Database-backed invoices and payment receipts.", `<button class="btn primary" data-action="new-entry">＋ Create invoice or record payment</button>`)}<section class="card panel"><div class="filterbar"><div class="searchwrap">${ICONS.search}<input class="input" id="search-ledger" placeholder="Search student, receipt, invoice…" value="${esc(query)}" aria-label="Search billing ledger"></div><span class="muted">${rows.length} entries</span></div>${entryTable(rows, true)}</section>`;
 }
 function settingsView() {
   const terms = db.terms.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.code)}</td><td>${date(t.startsOn)} – ${date(t.endsOn)}</td><td>${badge(t.status === "OPEN" ? "paid" : t.status === "CLOSED" ? "void" : "due")}</td></tr>`).join("");
@@ -181,7 +236,12 @@ function termForm() {
   openModal("Add academic term", `<div class="formgrid"><div class="field"><label for="term-code">Term code</label><input class="input" name="code" id="term-code" required placeholder="2027-SPRING"></div><div class="field"><label for="term-name">Term name</label><input class="input" name="name" id="term-name" required placeholder="Spring Semester 2027"></div><div class="field"><label for="term-start">Starts on</label><input class="input" type="date" name="startsOn" id="term-start" required></div><div class="field"><label for="term-end">Ends on</label><input class="input" type="date" name="endsOn" id="term-end" required></div><div class="field full"><label><input type="checkbox" name="open" checked> Open this term for invoicing</label></div></div>`, "Create term", "save-term");
 }
 function showToast(message) { document.querySelector(".toast")?.remove(); const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = message; document.body.append(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 3800); }
-async function refresh() { await loadData(); render(); }
+async function refresh() {
+  const main = document.querySelector("#main-content");
+  if (main) main.innerHTML = skeletonView();
+  await loadData();
+  render();
+}
 async function submitAction(action) {
   const form = modal.querySelector("#modal-form"), fd = new FormData(form);
   if (action === "save-student") {
@@ -214,7 +274,25 @@ async function submitAction(action) {
 async function act(action, element) {
   try {
     if (action === "menu") { document.querySelector("#sidebar")?.classList.toggle("open"); return; }
-    if (action === "theme") { const root = document.documentElement; root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; localStorage.setItem("student-billing:theme", root.dataset.theme); return; }
+    if (action === "sidebar-toggle") {
+      if (window.innerWidth <= 700) { document.querySelector("#sidebar")?.classList.toggle("open"); return; }
+      sidebarCollapsed = !sidebarCollapsed;
+      localStorage.setItem("student-billing:sidebar-collapsed", String(sidebarCollapsed));
+      document.querySelector(".shell")?.classList.toggle("collapsed", sidebarCollapsed);
+      element.setAttribute("aria-expanded", String(!sidebarCollapsed));
+      element.setAttribute("aria-label", `${sidebarCollapsed ? "Expand" : "Shrink"} sidebar`);
+      element.title = `${sidebarCollapsed ? "Expand" : "Shrink"} sidebar`;
+      return;
+    }
+    if (action === "theme") {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      localStorage.setItem("student-billing:theme", root.dataset.theme);
+      const isDark = root.dataset.theme === "dark";
+      element.innerHTML = `${isDark ? ICONS.sun : ICONS.moon}<span>${isDark ? "Light" : "Dark"}</span>`;
+      element.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} mode`);
+      return;
+    }
     if (action === "close-modal") { modal.close(); return; }
     if (action === "fill-login") { document.querySelector("#login-email").value = element.dataset.email; document.querySelector("#login-password").value = element.dataset.password; document.querySelector("#login-password").focus(); return; }
     if (action === "logout") { await request("/auth/logout", { method: "POST" }).catch(() => {}); session.user = null; db.student = null; location.hash = "#/dashboard"; render(); return; }
@@ -256,12 +334,13 @@ document.addEventListener("submit", async event => {
 
 (async function init() {
   const theme = localStorage.getItem("student-billing:theme"); if (theme) document.documentElement.dataset.theme = theme;
-  loginView();
+  app.innerHTML = `<main class="content" style="padding-top:40px">${skeletonView()}</main>`;
   try {
     const { user } = await request("/auth/me"); session.user = user;
     if (!user.mustChangePassword) await loadData();
     render();
   } catch (error) {
     if (!String(error.message).includes("Sign in") && !String(error.message).includes("session has expired")) loginView(`Backend connection failed: ${error.message}. Confirm the API is running at localhost:3001.`);
+    else loginView();
   }
 })();
